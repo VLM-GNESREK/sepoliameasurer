@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sepolia Block Height Fetcher</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.5/ethers.umd.min.js"></script>
+</head>
+<body>
+
+    <main style="padding: 20px; font-family: sans-serif;">
+        <h1>Sepolia Testnet Block Height</h1>
+        
+        <button id="fetch-btn" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">
+            Connect Wallet & Fetch Block Height
+        </button>
+
+        <div style="margin-top: 20px;">
+            <p id="status-text"><strong>Status:</strong> Disconnected</p>
+            <p id="block-text"><strong>Current Block Height:</strong> --</p>
+        </div>
+    </main>
+
+    <script>
+        const fetchBtn = document.getElementById('fetch-btn');
+        const statusText = document.getElementById('status-text');
+        const blockText = document.getElementById('block-text');
+
+        const SEPOLIA_CHAIN_ID = '0xaa36a7';
+
+        async function getBlockHeight() 
+        {
+            if (!window.ethereum) 
+            {
+                statusText.innerText = "Status: MetaMask is not installed. Please install the extension.";
+                return;
+            }
+
+            try {
+                statusText.innerText = "Status: Requesting connection...";
+                
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+                const currentChainId = await window.ethereum.request({ method: 'eth_chainId' });
+                
+                if (currentChainId !== SEPOLIA_CHAIN_ID) 
+                {
+                    statusText.innerText = "Status: Switching network to Sepolia...";
+                    try 
+                    {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: SEPOLIA_CHAIN_ID }],
+                        });
+                    } 
+                    catch (switchError) 
+                    {
+                        if (switchError.code === 4902) 
+                        {
+                            statusText.innerText = "Status: Sepolia testnet not found in MetaMask. Please add it.";
+                        } 
+                        else 
+                        {
+                            statusText.innerText = `Status: Network switch failed: ${switchError.message}`;
+                        }
+                        return;
+                    }
+                }
+
+                statusText.innerText = "Status: Connected to Sepolia. Fetching block height...";
+                const provider = new ethers.BrowserProvider(window.ethereum);
+
+                const blockNumber = await provider.getBlockNumber();
+
+                statusText.innerText = "Status: Data retrieved successfully.";
+                blockText.innerText = `Current Block Height: ${blockNumber}`;
+
+            } 
+            catch (error) 
+            {
+                console.error(error);
+                statusText.innerText = `Status: Error occurred - ${error.message}`;
+            }
+        }
+
+        fetchBtn.addEventListener('click', getBlockHeight);
+    </script>
+</body>
+</html>
